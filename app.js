@@ -178,6 +178,16 @@ function stopLive() {
   liveText.textContent = 'متوقف';
 }
 
+window.copyTs = function() {
+  navigator.clipboard.writeText(tsInput.value).then(() => {
+    const btn = document.getElementById('copy-btn');
+    const lbl = document.getElementById('copy-label');
+    btn.classList.add('copied');
+    lbl.textContent = 'کپی شد';
+    setTimeout(() => { btn.classList.remove('copied'); lbl.textContent = 'کپی'; }, 1500);
+  });
+};
+
 window.toggleLive = function() {
   isLive = !isLive;
   if (isLive) {

@@ -5,6 +5,15 @@ body {
   background: linear-gradient(135deg, #031a1a, #0a3535, #0d4040, #083030);
   font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
   display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Constrains the two panels so they don't spread on ultra-wide screens */
+#app-wrap {
+  display: flex;
+  width: 100%;
+  max-width: 1200px;
   overflow: hidden;
 }
 
@@ -33,8 +42,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border-left: 1px solid rgba(94,234,212,0.12);
-  overflow-y: auto;
+   overflow-y: auto;
   min-width: 280px;
   max-width: 380px;
 }
@@ -51,8 +59,13 @@ body {
   display: block;
   margin-bottom: 8px;
 }
+#ts-input-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
 #ts-input {
-  width: 100%;
+  flex: 1;
   background: rgba(13,148,136,0.15);
   border: 1px solid rgba(94,234,212,0.25);
   border-radius: 10px;
@@ -66,8 +79,30 @@ body {
   transition: border-color .2s;
   font-family: 'Vazirmatn', monospace;
   direction: ltr;
+  min-width: 0;
 }
 #ts-input:focus { border-color: #2dd4bf; box-shadow: 0 0 0 2px rgba(45,212,191,0.15); }
+
+#copy-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: rgba(13,148,136,0.15);
+  border: 1px solid rgba(94,234,212,0.25);
+  border-radius: 10px;
+  color: #5eead4;
+  font-size: 10px;
+  font-family: 'Vazirmatn', sans-serif;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#copy-btn:hover { background: rgba(13,148,136,0.35); border-color: #2dd4bf; }
+#copy-btn.copied { color: #6ee7b7; border-color: #6ee7b7; background: rgba(110,231,183,0.12); }
 
 /* ─── Live badge ─── */
 #live-badge {
@@ -417,6 +452,7 @@ body.gregorian #calendar-area { direction: ltr; }
    ═══════════════════════════════ */
 @media (max-width: 700px) {
   body { flex-direction: column; overflow: auto; }
+  #app-wrap { flex-direction: column; overflow: visible; }
 
   #right-panel {
     order: -1;

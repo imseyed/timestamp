@@ -11,6 +11,8 @@
 </head>
 <body class="jalali">
 
+<div id="app-wrap">
+
 <!-- Calendar Area (8/12) -->
 <div id="calendar-area">
   <div id="cal-wrapper" class="glass">
@@ -37,7 +39,15 @@
   <!-- Timestamp -->
   <div class="card glass" id="ts-card">
     <label>Unix Timestamp</label>
-    <input type="text" id="ts-input" inputmode="numeric" placeholder="1234567890" />
+    <div id="ts-input-wrap">
+      <input type="text" id="ts-input" inputmode="numeric" placeholder="1234567890" />
+      <button id="copy-btn" onclick="copyTs()" title="کپی">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span id="copy-label">کپی</span>
+      </button>
+    </div>
     <div style="display:flex;justify-content:center">
       <div id="live-badge" onclick="toggleLive()">
         <span class="dot"></span>
@@ -104,6 +114,8 @@
   </div>
 
 </div>
+
+</div><!-- /app-wrap -->
 
 <!-- Month picker popup (global) -->
 <div id="month-picker">
