@@ -359,27 +359,21 @@ body.gregorian #cal-toggle { left: auto; right: 0; }
 }
 .cal-day:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.3); }
 
-/* Today — cyan ring */
+/* Today — bright cyan ring */
 .cal-day.today {
-  background: rgba(6,182,212,0.2);
+  background: rgba(6,182,212,0.18);
   border: 2px solid #22d3ee;
-  box-shadow: 0 0 0 2px rgba(34,211,238,0.2);
+  box-shadow: 0 0 0 2px rgba(34,211,238,0.18);
 }
 .cal-day.today .day-num { color: #67e8f9; }
 
-/* Selected — solid purple, clearly visible */
-.cal-day.selected {
-  background: #6d28d9 !important;
-  border: 2px solid #a78bfa !important;
-  box-shadow: 0 0 0 2px rgba(167,139,250,0.35), 0 2px 12px rgba(109,40,217,0.6) !important;
-}
-.cal-day.selected .day-num { color: #fff !important; }
-.cal-day.selected .day-alt { color: rgba(255,255,255,0.55) !important; }
+/* Selected — inline styles handle the bg/border (set via JS style.setProperty)
+   these classes are for text color and any fallback */
+.cal-day.selected .day-num { color: #f5f3ff; }
+.cal-day.selected .day-alt { color: rgba(255,255,255,0.6); }
 
-/* today + selected — keep cyan border on top of purple */
-.cal-day.today.selected {
-  border-color: #22d3ee !important;
-}
+/* today + selected both */
+.cal-day.today.selected { border-color: #22d3ee !important; }
 
 .cal-day.other-month { opacity: 0.28; }
 

@@ -323,12 +323,23 @@ function makeDayCell(dayNum, cy, cm, cd, mode, todayRef, selRef, otherMonth) {
   el.className = 'cal-day' + (otherMonth ? ' other-month' : '');
 
   if (!otherMonth) {
-    // today ring
-    if (mode==='jalali' && cy===todayRef[0] && cm===todayRef[1] && cd===todayRef[2]) el.classList.add('today');
-    if (mode==='gregorian' && cy===todayRef.y && cm===todayRef.m && cd===todayRef.d) el.classList.add('today');
-    // selected bg — selRef already in same calendar system
-    if (mode==='jalali' && cy===selRef[0] && cm===selRef[1] && cd===selRef[2]) el.classList.add('selected');
-    if (mode==='gregorian' && cy===selRef.y && cm===selRef.m && cd===selRef.d) el.classList.add('selected');
+    const isToday =
+      (mode==='jalali'    && cy===todayRef[0] && cm===todayRef[1] && cd===todayRef[2]) ||
+      (mode==='gregorian' && cy===todayRef.y  && cm===todayRef.m  && cd===todayRef.d);
+
+    const isSel =
+      (mode==='jalali'    && cy===selRef[0] && cm===selRef[1] && cd===selRef[2]) ||
+      (mode==='gregorian' && cy===selRef.y  && cm===selRef.m  && cd===selRef.d);
+
+    if (isToday) el.classList.add('today');
+
+    if (isSel) {
+      el.classList.add('selected');
+      // inline !important wins over any stylesheet rule
+      el.style.setProperty('background', 'rgba(139,92,246,0.75)', 'important');
+      el.style.setProperty('border',     '2px solid #c084fc',     'important');
+      el.style.setProperty('box-shadow', '0 0 0 3px rgba(192,132,252,0.35), 0 0 18px rgba(139,92,246,0.55)', 'important');
+    }
   }
 
   const numEl = document.createElement('div');
