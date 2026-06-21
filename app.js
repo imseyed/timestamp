@@ -1,46 +1,72 @@
 // ═══════════════════════════════════════════════
-//  Jalali ↔ Gregorian conversion
+//  Jalali ↔ Gregorian  (jalaali-js algorithm, MIT)
+//  https://github.com/jalaali/jalaali-js
 // ═══════════════════════════════════════════════
 const TEHRAN_OFFSET = 3.5 * 3600;
 
-function jalaliToGregorian(jy, jm, jd) {
-  jy = parseInt(jy); jm = parseInt(jm); jd = parseInt(jd);
-  let gy = (jy <= 979) ? 621 : 1600;
-  jy -= (jy <= 979) ? 0 : 979;
-  let days = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor((jy % 33 + 3) / 4);
-  for (let i = 1; i < jm; i++) days += (i <= 6) ? 31 : 30;
-  days += jd - 1;
-  days -= 78;
-  gy += 400 * Math.floor(days / 146097);
-  days %= 146097;
-  if (days > 36524) { gy++; days--; gy += 100 * Math.floor(days / 36524); days %= 36524; if (days >= 365) days++; }
-  gy += 4 * Math.floor(days / 1461); days %= 1461;
-  if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
-  let gd = days + 1;
-  const sal_a = [0,31,(gy%4===0&&gy%100!==0||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
-  let gm = 0;
-  for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
-  return [gy, gm, gd];
+function _jDiv(a,b){ return Math.trunc(a/b); }
+function _jMod(a,b){ return a - Math.trunc(a/b)*b; }
+
+function _jalCal(iy) {
+  const breaks = [-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  let gy=iy+621, leapJ=-14, jp=breaks[0], jump=0;
+  for (let i=1; i<breaks.length; i++) {
+    const jm=breaks[i]; jump=jm-jp;
+    if (iy<jm) break;
+    leapJ += _jDiv(jump,33)*8 + _jDiv(_jMod(jump,33),4);
+    jp=jm;
+  }
+  let n=iy-jp;
+  leapJ += _jDiv(n,33)*8 + _jDiv(_jMod(n,33)+3,4);
+  if (_jMod(jump,33)===4 && jump-n===4) leapJ++;
+  const leapG = _jDiv(gy,4) - _jDiv((_jDiv(gy,100)+1)*3,4) - 150;
+  const march  = 20 + leapJ - leapG;
+  if (jump-n < 6) n = n - jump + _jDiv(jump+4,33)*33;
+  let leap = _jMod(_jMod(n+1,33)-1, 4);
+  if (leap === -1) leap = 4;
+  return { leap, gy, march };
 }
 
-function gregorianToJalali(gy, gm, gd) {
-  gy = parseInt(gy); gm = parseInt(gm); gd = parseInt(gd);
-  const g_d_no = [0,31,(gy%4===0&&gy%100!==0||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
-  let j_day_no, i;
-  if (gy > 1600) {
-    let jy = 979; gy -= 1600;
-    let g_day_no = 365*gy + Math.floor((gy+3)/4) - Math.floor((gy+99)/100) + Math.floor((gy+399)/400);
-    for (i = 0; i < gm-1; i++) g_day_no += g_d_no[i+1];
-    g_day_no += gd - 1;
-    j_day_no = g_day_no - 79;
-    let j_np = Math.floor(j_day_no / 12053); j_day_no %= 12053;
-    jy += 33*j_np + 4*Math.floor(j_day_no/1461);
-    j_day_no %= 1461;
-    if (j_day_no >= 366) { jy += Math.floor((j_day_no-1)/365); j_day_no = (j_day_no-1)%365; }
-    for (i = 0; i < 11 && j_day_no >= (i<6?31:30); i++) j_day_no -= (i<6?31:30);
-    return [jy, i+1, j_day_no+1];
+function _g2d(gy,gm,gd) {
+  let d = _jDiv((gy+_jDiv(gm-8,6)+100100)*1461,4)
+        + _jDiv(153*_jMod(gm+9,12)+2,5)
+        + gd - 34840408;
+  d -= _jDiv(_jDiv(gy+100100+_jDiv(gm-8,6),100)*3,4) - 752;
+  return d;
+}
+
+function _d2g(jd) {
+  let j = 4*jd + 139361631 + _jDiv(_jDiv(4*jd+183187720,146097)*3,4)*4 - 3908;
+  const i  = _jDiv(_jMod(j,1461),4)*5 + 308;
+  const gd = _jDiv(_jMod(i,153),5) + 1;
+  const gm = _jMod(_jDiv(i,153),12) + 1;
+  const gy = _jDiv(j,1461) - 100100 + _jDiv(8-gm,6);
+  return [gy,gm,gd];
+}
+
+function jalaliToGregorian(jy,jm,jd) {
+  jy=parseInt(jy); jm=parseInt(jm); jd=parseInt(jd);
+  const r = _jalCal(jy);
+  const d = _g2d(r.gy,3,r.march) + (jm-1)*30 + Math.min(jm-1,6) + jd - 1;
+  return _d2g(d);
+}
+
+function gregorianToJalali(gy,gm,gd) {
+  gy=parseInt(gy); gm=parseInt(gm); gd=parseInt(gd);
+  const jd = _g2d(gy,gm,gd);
+  let jy = _d2g(jd)[0] - 621;
+  let r  = _jalCal(jy);
+  let jdn = _g2d(r.gy,3,r.march);
+  let j   = jd - jdn;
+  if      (j >= 365+r.leap) { jy++; r=_jalCal(jy); jdn=_g2d(r.gy,3,r.march); j=jd-jdn; }
+  else if (j < 0)            { jy--; r=_jalCal(jy); jdn=_g2d(r.gy,3,r.march); j=jd-jdn; }
+  let jm2;
+  for (jm2=1; jm2<=11; jm2++) {
+    const mo = jm2<=6 ? (jm2-1)*31 : (jm2-1)*30+6;
+    if (j < mo + (jm2<=6 ? 31 : 30)) break;
   }
-  return [gy-621, gm, gd];
+  const jd2 = j - (jm2<=6 ? (jm2-1)*31 : (jm2-1)*30+6) + 1;
+  return [jy, jm2, jd2];
 }
 
 // ─── Constants ────────────────────────────────
@@ -94,8 +120,8 @@ function localToTs(y,m,d,h,min,sec) {
 function jalaliDaysInMonth(y,m) {
   if (m <= 6) return 31;
   if (m <= 11) return 30;
-  const [gy] = jalaliToGregorian(y,12,29);
-  return (gy%4===0&&gy%100!==0||gy%400===0) ? 30 : 29;
+  // In jalaali-js: leap===1 means the year is a leap year (Esfand has 30 days)
+  return _jalCal(y).leap === 1 ? 30 : 29;
 }
 
 function jalaliDayOfWeek(y,m,d) {
