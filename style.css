@@ -8,7 +8,6 @@ body {
   overflow: hidden;
 }
 
-/* ─── Glass ─── */
 .glass {
   background: rgba(255,255,255,0.08);
   backdrop-filter: blur(16px);
@@ -40,10 +39,7 @@ body {
   max-width: 380px;
 }
 
-.card {
-  padding: 18px 16px;
-  color: #fff;
-}
+.card { padding: 16px; color: #fff; }
 
 /* ─── Timestamp ─── */
 #ts-card { text-align: center; }
@@ -124,76 +120,82 @@ body {
 .time-sep { font-size: 26px; color: rgba(255,255,255,0.4); padding-bottom: 18px; }
 
 /* ─── Date card ─── */
-#date-card { text-align: center; }
+#date-card { padding: 14px 16px; }
 
-/* Jalali date row */
+.date-block { text-align: center; }
+.date-block-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 8px;
+}
+
 .date-row {
   display: flex;
   gap: 6px;
   justify-content: center;
   align-items: flex-end;
-  flex-wrap: wrap;
 }
 .date-unit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .date-unit label { font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 1px; }
 
-/* Invisible-border year input */
-#inp-year {
-  width: 74px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgba(255,255,255,0.25);
-  border-radius: 0;
-  color: #fde68a;
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
-  padding: 4px 2px;
-  outline: none;
-  transition: border-color .2s;
-}
-#inp-year:focus { border-bottom-color: #fcd34d; }
-
-/* Month display (click to open picker) */
-#month-display {
-  width: 80px;
+/* Year inputs — same border as day */
+#inp-jy, #inp-gy {
+  width: 68px;
   background: rgba(255,255,255,0.07);
   border: 1px solid rgba(255,255,255,0.18);
   border-radius: 8px;
   color: #fde68a;
-  font-size: 15px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  padding: 6px 2px;
+  outline: none;
+  transition: border-color .2s;
+}
+#inp-jy:focus, #inp-gy:focus { border-color: #fcd34d; }
+
+/* Month display */
+.month-display {
+  width: 76px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 8px;
+  color: #fde68a;
+  font-size: 14px;
   font-weight: 600;
   text-align: center;
-  padding: 6px 4px;
+  padding: 7px 4px;
   cursor: pointer;
   user-select: none;
   transition: all .2s;
   white-space: nowrap;
+  line-height: 1.2;
 }
-#month-display:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); }
+.month-display:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); }
 
-#inp-day {
-  width: 52px;
+/* Day inputs */
+#inp-jd, #inp-gd {
+  width: 50px;
   background: rgba(255,255,255,0.07);
   border: 1px solid rgba(255,255,255,0.18);
   border-radius: 8px;
   color: #fde68a;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   text-align: center;
   padding: 6px 2px;
   outline: none;
   transition: border-color .2s;
 }
-#inp-day:focus { border-color: #fcd34d; }
+#inp-jd:focus, #inp-gd:focus { border-color: #fcd34d; }
 
-/* Alt date line under date card */
-#alt-date-line {
-  margin-top: 10px;
-  font-size: 11px;
-  color: rgba(255,255,255,0.4);
-  direction: ltr;
-  letter-spacing: .3px;
+.date-divider {
+  height: 1px;
+  background: rgba(255,255,255,0.1);
+  margin: 12px 0;
 }
 
 /* ─── Month picker popup ─── */
@@ -201,57 +203,71 @@ body {
   display: none;
   position: fixed;
   z-index: 999;
-  background: rgba(20,15,50,0.92);
+  background: rgba(15,10,45,0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255,255,255,0.2);
   border-radius: 14px;
-  padding: 14px;
-  width: 240px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  padding: 12px;
+  width: 230px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
 }
 #month-picker.open { display: block; }
 #month-picker-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 5px;
 }
 .mp-cell {
   text-align: center;
   padding: 8px 4px;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   color: #e2e8f0;
   background: rgba(255,255,255,0.06);
   border: 1px solid rgba(255,255,255,0.08);
   transition: all .15s;
 }
 .mp-cell:hover { background: rgba(255,255,255,0.15); }
-.mp-cell.active { background: rgba(167,139,250,0.35); border-color: rgba(167,139,250,0.7); color: #fff; }
+.mp-cell.active { background: rgba(167,139,250,0.4); border-color: rgba(167,139,250,0.8); color: #fff; }
 
-/* ─── Calendar wrapper ─── */
+/* ─── Calendar wrapper — max-width constrains cells, not gap ─── */
 #cal-wrapper {
-  padding: 18px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  flex: 1;
+  max-width: 640px;
+  width: 100%;
+  align-self: center;
 }
 
+/* ─── Calendar header: nav group centered, toggle absolute ─── */
 #cal-header {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   color: #fff;
+  min-height: 36px;
 }
+
+/* [←][month year][→] group, tightly packed */
+#cal-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* nav arrows */
 .cal-nav {
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
   border-radius: 8px;
   color: #fff;
   font-size: 18px;
-  width: 34px; height: 34px;
+  width: 32px; height: 32px;
   cursor: pointer;
   transition: background .2s;
   display: flex; align-items: center; justify-content: center;
@@ -259,53 +275,58 @@ body {
 }
 .cal-nav:hover { background: rgba(255,255,255,0.2); }
 
-/* Cal title: year editable + month clickable */
+/* month + year side by side */
 #cal-title-wrap {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
-#cal-year-input {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgba(255,255,255,0.2);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  text-align: center;
-  width: 58px;
-  outline: none;
-  padding: 1px 2px;
-  transition: border-color .2s;
-}
-#cal-year-input:focus { border-bottom-color: #7dd3fc; }
 
 #cal-month-btn {
   background: none;
   border: none;
   color: #fff;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 3px 7px;
   border-radius: 6px;
   transition: background .15s;
+  white-space: nowrap;
 }
 #cal-month-btn:hover { background: rgba(255,255,255,0.12); }
 
+#cal-year-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.25);
+  color: rgba(255,255,255,0.75);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  width: 48px;
+  outline: none;
+  padding: 2px 2px;
+  transition: border-color .2s;
+}
+#cal-year-input:focus { border-bottom-color: #7dd3fc; color: #fff; }
+
+/* toggle floated to the side, absolutely positioned so nav stays centered */
 #cal-toggle {
+  position: absolute;
+  left: 0;
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
   border-radius: 20px;
   color: #c4b5fd;
   font-size: 11px;
-  padding: 4px 12px;
+  padding: 4px 10px;
   cursor: pointer;
   transition: all .2s;
   white-space: nowrap;
 }
 #cal-toggle:hover { background: rgba(196,181,253,0.2); }
+body.gregorian #cal-toggle { left: auto; right: 0; }
 
 /* ─── Calendar grid ─── */
 #calendar-grid {
@@ -317,36 +338,58 @@ body {
   text-align: center;
   font-size: 11px;
   color: rgba(255,255,255,0.4);
-  padding: 5px 0;
+  padding: 4px 0;
   font-weight: 500;
 }
+
+/* Cap cell size on desktop so they don't blow up */
 .cal-day {
   aspect-ratio: 1;
+  max-height: 68px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   border-radius: 9px;
   cursor: pointer;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255,255,255,0.04);
   border: 1px solid rgba(255,255,255,0.07);
   transition: all .15s;
   padding: 3px 2px;
-  min-height: 46px;
 }
-.cal-day:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.25); }
-.cal-day.today { background: rgba(125,211,252,0.15); border-color: rgba(125,211,252,0.5); }
-.cal-day.selected { background: rgba(167,139,250,0.35); border-color: rgba(167,139,250,0.7); }
-.cal-day.other-month { opacity: 0.3; }
+.cal-day:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.3); }
 
-.day-num { font-size: 14px; font-weight: 600; color: #f1f5f9; line-height: 1; }
-.day-alt { font-size: 8.5px; color: rgba(255,255,255,0.35); margin-top: 2px; line-height: 1; }
+/* Today — cyan ring */
+.cal-day.today {
+  background: rgba(6,182,212,0.2);
+  border: 2px solid #22d3ee;
+  box-shadow: 0 0 0 2px rgba(34,211,238,0.2);
+}
+.cal-day.today .day-num { color: #67e8f9; }
+
+/* Selected — solid purple, clearly visible */
+.cal-day.selected {
+  background: #6d28d9 !important;
+  border: 2px solid #a78bfa !important;
+  box-shadow: 0 0 0 2px rgba(167,139,250,0.35), 0 2px 12px rgba(109,40,217,0.6) !important;
+}
+.cal-day.selected .day-num { color: #fff !important; }
+.cal-day.selected .day-alt { color: rgba(255,255,255,0.55) !important; }
+
+/* today + selected — keep cyan border on top of purple */
+.cal-day.today.selected {
+  border-color: #22d3ee !important;
+}
+
+.cal-day.other-month { opacity: 0.28; }
+
+.day-num { font-size: 14px; font-weight: 600; color: #e2e8f0; line-height: 1; }
+.day-alt { font-size: 8px; color: rgba(255,255,255,0.32); margin-top: 3px; line-height: 1; }
 
 /* RTL/LTR */
 body.jalali #calendar-area { direction: rtl; }
 body.gregorian #calendar-area { direction: ltr; }
 
-/* Shared label */
 .section-label {
   font-size: 10px;
   letter-spacing: 2px;
@@ -357,7 +400,6 @@ body.gregorian #calendar-area { direction: ltr; }
   text-align: center;
 }
 
-/* Scrollbar */
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
@@ -366,10 +408,7 @@ body.gregorian #calendar-area { direction: ltr; }
    RESPONSIVE — Mobile
    ═══════════════════════════════ */
 @media (max-width: 700px) {
-  body {
-    flex-direction: column;
-    overflow: auto;
-  }
+  body { flex-direction: column; overflow: auto; }
 
   #right-panel {
     order: -1;
@@ -378,35 +417,30 @@ body.gregorian #calendar-area { direction: ltr; }
     border-bottom: 1px solid rgba(255,255,255,0.1);
     min-width: unset;
     max-width: unset;
-    padding: 14px 12px;
+    padding: 12px;
     gap: 10px;
   }
 
-  #calendar-area {
-    flex: none;
-    padding: 12px;
-    overflow: visible;
-  }
+  #calendar-area { flex: none; padding: 12px; overflow: visible; }
 
-  /* Compact time row on mobile */
   .time-unit input { width: 52px; font-size: 22px; }
   .time-sep { font-size: 22px; }
-
-  /* Timestamp input smaller */
   #ts-input { font-size: 17px; padding: 8px 6px; }
 
-  /* Date card compact */
-  #inp-year { font-size: 17px; width: 66px; }
-  #month-display { font-size: 13px; width: 72px; }
-  #inp-day { font-size: 17px; width: 46px; }
+  #inp-jy, #inp-gy { font-size: 15px; width: 60px; }
+  .month-display { font-size: 12px; width: 66px; }
+  #inp-jd, #inp-gd { font-size: 15px; width: 44px; }
 
-  /* Calendar cells smaller */
-  .cal-day { min-height: 38px; border-radius: 7px; }
+  .cal-day { max-height: 52px; border-radius: 7px; }
   .day-num { font-size: 12px; }
-  .day-alt { font-size: 7.5px; }
+  .day-alt { font-size: 7px; }
   .cal-day-name { font-size: 10px; }
-  #cal-month-btn { font-size: 15px; }
+  #cal-month-btn { font-size: 14px; }
+  #cal-year-input { font-size: 13px; width: 44px; }
+  #cal-toggle { font-size: 10px; padding: 3px 8px; }
+  /* on mobile toggle doesn't need absolute positioning */
+  #cal-header { justify-content: space-between; }
+  #cal-toggle { position: static; }
 
-  /* Month picker full-width on mobile */
   #month-picker { width: calc(100vw - 32px); left: 16px !important; }
 }

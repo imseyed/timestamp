@@ -55,24 +55,28 @@ let isLive      = true;
 let calMode     = 'jalali';
 let calViewYear, calViewMonth;
 let selectedTs  = Math.floor(Date.now()/1000);
+// Which month-display triggered the picker: 'j' or 'g'
+let pickerTarget = 'j';
 
 // ─── DOM refs ─────────────────────────────────
-const tsInput      = document.getElementById('ts-input');
-const inpHour      = document.getElementById('inp-hour');
-const inpMin       = document.getElementById('inp-min');
-const inpSec       = document.getElementById('inp-sec');
-const inpYear      = document.getElementById('inp-year');
-const monthDisplay = document.getElementById('month-display');
-const inpDay       = document.getElementById('inp-day');
-const altDateLine  = document.getElementById('alt-date-line');
-const liveBadge    = document.getElementById('live-badge');
-const liveText     = document.getElementById('live-text');
-const calGrid      = document.getElementById('calendar-grid');
-const calToggle    = document.getElementById('cal-toggle');
-const calMonthBtn  = document.getElementById('cal-month-btn');
-const calYearInput = document.getElementById('cal-year-input');
-const monthPicker  = document.getElementById('month-picker');
-const mpGrid       = document.getElementById('month-picker-grid');
+const tsInput       = document.getElementById('ts-input');
+const inpHour       = document.getElementById('inp-hour');
+const inpMin        = document.getElementById('inp-min');
+const inpSec        = document.getElementById('inp-sec');
+const inpJY         = document.getElementById('inp-jy');
+const inpJD         = document.getElementById('inp-jd');
+const inpGY         = document.getElementById('inp-gy');
+const inpGD         = document.getElementById('inp-gd');
+const monthDisplayJ = document.getElementById('month-display-j');
+const monthDisplayG = document.getElementById('month-display-g');
+const liveBadge     = document.getElementById('live-badge');
+const liveText      = document.getElementById('live-text');
+const calGrid       = document.getElementById('calendar-grid');
+const calToggle     = document.getElementById('cal-toggle');
+const calMonthBtn   = document.getElementById('cal-month-btn');
+const calYearInput  = document.getElementById('cal-year-input');
+const monthPicker   = document.getElementById('month-picker');
+const mpGrid        = document.getElementById('month-picker-grid');
 
 // ─── Helpers ──────────────────────────────────
 function pad2(n){ return String(n).padStart(2,'0'); }
@@ -100,42 +104,42 @@ function jalaliDayOfWeek(y,m,d) {
 }
 
 // ─── Apply timestamp to all UI ────────────────
+// skipCalJump: don't change calViewYear/calViewMonth (used by live tick & nav)
 function applyTs(ts, skipCalJump) {
   selectedTs = ts;
   const loc = tsToLocal(ts);
+  const [jy,jm,jd] = gregorianToJalali(loc.y, loc.m, loc.d);
 
   inpHour.value = pad2(loc.h);
   inpMin.value  = pad2(loc.min);
   inpSec.value  = pad2(loc.sec);
   tsInput.value = ts;
 
-  if (calMode === 'jalali') {
-    const [jy,jm,jd] = gregorianToJalali(loc.y, loc.m, loc.d);
-    inpYear.value      = jy;
-    monthDisplay.textContent = JALALI_MONTHS[jm-1];
-    monthDisplay.dataset.month = jm;
-    inpDay.value       = pad2(jd);
-    // alt date (Gregorian)
-    altDateLine.textContent = loc.y + '/' + pad2(loc.m) + '/' + pad2(loc.d);
-    if (!skipCalJump) { calViewYear=jy; calViewMonth=jm; }
-  } else {
-    inpYear.value      = loc.y;
-    monthDisplay.textContent = GREG_MONTHS_S[loc.m-1];
-    monthDisplay.dataset.month = loc.m;
-    inpDay.value       = pad2(loc.d);
-    // alt date (Jalali)
-    const [jy,jm,jd] = gregorianToJalali(loc.y, loc.m, loc.d);
-    altDateLine.textContent = jy + '/' + pad2(jm) + '/' + pad2(jd);
-    if (!skipCalJump) { calViewYear=loc.y; calViewMonth=loc.m; }
+  // Jalali date inputs
+  inpJY.value = jy;
+  monthDisplayJ.textContent = JALALI_MONTHS[jm-1];
+  monthDisplayJ.dataset.month = jm;
+  inpJD.value = pad2(jd);
+
+  // Gregorian date inputs
+  inpGY.value = loc.y;
+  monthDisplayG.textContent = GREG_MONTHS_S[loc.m-1];
+  monthDisplayG.dataset.month = loc.m;
+  inpGD.value = pad2(loc.d);
+
+  if (!skipCalJump) {
+    if (calMode === 'jalali') { calViewYear=jy; calViewMonth=jm; }
+    else                      { calViewYear=loc.y; calViewMonth=loc.m; }
   }
 
   renderCalendar();
 }
 
 // ─── Live tick ────────────────────────────────
+// Always skipCalJump=true so user can freely browse months while live
 function tick() {
   if (!isLive) return;
-  applyTs(Math.floor(Date.now()/1000));
+  applyTs(Math.floor(Date.now()/1000), true);
 }
 
 function stopLive() {
@@ -157,9 +161,13 @@ window.toggleLive = function() {
 };
 
 // ─── Month picker ─────────────────────────────
-function openMonthPicker(anchorEl) {
-  const months = calMode === 'jalali' ? JALALI_MONTHS : GREG_MONTHS_S;
-  const activeMo = parseInt(monthDisplay.dataset.month) || calViewMonth;
+function openMonthPicker(anchorEl, target) {
+  pickerTarget = target; // 'j' or 'g' or 'cal'
+  const isGreg = (target === 'g') || (target === 'cal' && calMode === 'gregorian');
+  const months = isGreg ? GREG_MONTHS_S : JALALI_MONTHS;
+  const activeMo = target === 'cal'
+    ? calViewMonth
+    : parseInt((target === 'g' ? monthDisplayG : monthDisplayJ).dataset.month) || 1;
 
   mpGrid.innerHTML = '';
   months.forEach((name, i) => {
@@ -168,29 +176,14 @@ function openMonthPicker(anchorEl) {
     cell.textContent = name;
     cell.addEventListener('click', (e) => {
       e.stopPropagation();
-      calViewMonth = i+1;
-      // update selected date
-      stopLive();
-      const loc = tsToLocal(selectedTs);
-      let gy,gm,gd;
-      if (calMode==='jalali') {
-        const day = Math.min(parseInt(inpDay.value)||1, jalaliDaysInMonth(calViewYear, calViewMonth));
-        [gy,gm,gd] = jalaliToGregorian(calViewYear, calViewMonth, day);
-      } else {
-        const daysMax = new Date(calViewYear, calViewMonth, 0).getDate();
-        const day = Math.min(parseInt(inpDay.value)||1, daysMax);
-        [gy,gm,gd] = [calViewYear, calViewMonth, day];
-      }
-      const ts = localToTs(gy,gm,gd, loc.h, loc.min, loc.sec);
       monthPicker.classList.remove('open');
-      applyTs(ts, true);
+      onMonthPicked(i+1, target);
     });
     mpGrid.appendChild(cell);
   });
 
-  // position picker near anchor
   const rect = anchorEl.getBoundingClientRect();
-  const pickerW = 240;
+  const pickerW = 230;
   let left = rect.left + rect.width/2 - pickerW/2;
   left = Math.max(8, Math.min(left, window.innerWidth - pickerW - 8));
   monthPicker.style.left = left + 'px';
@@ -198,29 +191,54 @@ function openMonthPicker(anchorEl) {
   monthPicker.classList.add('open');
 }
 
-monthDisplay.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (monthPicker.classList.contains('open')) {
-    monthPicker.classList.remove('open');
+function onMonthPicked(mo, target) {
+  stopLive();
+  const loc = tsToLocal(selectedTs);
+  let gy, gm, gd, h=loc.h, min=loc.min, sec=loc.sec;
+
+  if (target === 'j' || (target === 'cal' && calMode === 'jalali')) {
+    const yr  = parseInt(inpJY.value) || loc.y;
+    const day = Math.min(parseInt(inpJD.value)||1, jalaliDaysInMonth(yr, mo));
+    [gy,gm,gd] = jalaliToGregorian(yr, mo, day);
+    calViewYear = yr; calViewMonth = mo;
   } else {
-    openMonthPicker(monthDisplay);
+    const yr     = parseInt(inpGY.value) || loc.y;
+    const daysMax = new Date(yr, mo, 0).getDate();
+    const day    = Math.min(parseInt(inpGD.value)||1, daysMax);
+    [gy,gm,gd]  = [yr, mo, day];
+    if (calMode === 'gregorian') { calViewYear=yr; calViewMonth=mo; }
+    else {
+      const [jy,jm] = gregorianToJalali(gy,gm,gd);
+      calViewYear=jy; calViewMonth=jm;
+    }
   }
+  applyTs(localToTs(gy,gm,gd,h,min,sec), true);
+}
+
+// Month display clicks
+monthDisplayJ.addEventListener('click', (e) => {
+  e.stopPropagation();
+  monthPicker.classList.contains('open') && pickerTarget==='j'
+    ? monthPicker.classList.remove('open')
+    : openMonthPicker(monthDisplayJ, 'j');
+});
+monthDisplayG.addEventListener('click', (e) => {
+  e.stopPropagation();
+  monthPicker.classList.contains('open') && pickerTarget==='g'
+    ? monthPicker.classList.remove('open')
+    : openMonthPicker(monthDisplayG, 'g');
+});
+calMonthBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  monthPicker.classList.contains('open') && pickerTarget==='cal'
+    ? monthPicker.classList.remove('open')
+    : openMonthPicker(calMonthBtn, 'cal');
 });
 
 document.addEventListener('click', () => monthPicker.classList.remove('open'));
 monthPicker.addEventListener('click', e => e.stopPropagation());
 
-// Also open from calendar month button
-calMonthBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (monthPicker.classList.contains('open')) {
-    monthPicker.classList.remove('open');
-  } else {
-    openMonthPicker(calMonthBtn);
-  }
-});
-
-// ─── Calendar year input (in header) ──────────
+// ─── Calendar year input ──────────────────────
 calYearInput.addEventListener('change', () => {
   const y = parseInt(calYearInput.value);
   if (!y) return;
@@ -229,63 +247,66 @@ calYearInput.addEventListener('change', () => {
   const loc = tsToLocal(selectedTs);
   let gy,gm,gd;
   if (calMode==='jalali') {
-    const day = Math.min(parseInt(inpDay.value)||1, jalaliDaysInMonth(y, calViewMonth));
+    const day = Math.min(parseInt(inpJD.value)||1, jalaliDaysInMonth(y, calViewMonth));
     [gy,gm,gd] = jalaliToGregorian(y, calViewMonth, day);
   } else {
     const daysMax = new Date(y, calViewMonth, 0).getDate();
-    const day = Math.min(parseInt(inpDay.value)||1, daysMax);
+    const day = Math.min(parseInt(inpGD.value)||1, daysMax);
     [gy,gm,gd] = [y, calViewMonth, day];
   }
-  const ts = localToTs(gy,gm,gd, loc.h, loc.min, loc.sec);
-  applyTs(ts, true);
+  applyTs(localToTs(gy,gm,gd,loc.h,loc.min,loc.sec), true);
 });
 
 // ─── Calendar render ──────────────────────────
 function renderCalendar() {
   calGrid.innerHTML = '';
-  const loc   = tsToLocal(selectedTs);
-  const todayG = {y:loc.y, m:loc.m, d:loc.d};
-  const todayJ = gregorianToJalali(loc.y, loc.m, loc.d);
+  // selLoc: date of selectedTs (what the user picked / current live time)
+  const selLoc = tsToLocal(selectedTs);
+  const selJ   = gregorianToJalali(selLoc.y, selLoc.m, selLoc.d);
+  // todayLoc: always the real wall-clock today for the "today" ring
+  const nowTs  = Math.floor(Date.now()/1000);
+  const nowLoc = tsToLocal(nowTs);
+  const todayG = { y:nowLoc.y, m:nowLoc.m, d:nowLoc.d };
+  const todayJ = gregorianToJalali(nowLoc.y, nowLoc.m, nowLoc.d);
 
-  // update header
   calYearInput.value = calViewYear;
+
   if (calMode === 'jalali') {
     calMonthBtn.textContent = JALALI_MONTHS[calViewMonth-1];
     JALALI_DAYS_HDR.forEach(n => appendDayName(n));
     const firstDow = jalaliDayOfWeek(calViewYear, calViewMonth, 1);
     const total    = jalaliDaysInMonth(calViewYear, calViewMonth);
-    // prev fill
     let prevM=calViewMonth-1, prevY=calViewYear;
     if (prevM<1){prevM=12;prevY--;}
     const prevTotal = jalaliDaysInMonth(prevY, prevM);
     for (let i=0;i<firstDow;i++) {
-      const d = prevTotal - firstDow + i + 1;
-      calGrid.appendChild(makeDayCell(d, prevY, prevM, d, 'jalali', todayJ, null, true));
+      const d = prevTotal-firstDow+i+1;
+      calGrid.appendChild(makeDayCell(d,prevY,prevM,d,'jalali',todayJ,selJ,true));
     }
     for (let d=1;d<=total;d++)
-      calGrid.appendChild(makeDayCell(d, calViewYear, calViewMonth, d, 'jalali', todayJ, selectedTs));
-    const remain = (7-(firstDow+total)%7)%7;
-    let nextM=calViewMonth+1, nextY=calViewYear;
-    if (nextM>12){nextM=1;nextY++;}
-    for (let d=1;d<=remain;d++)
-      calGrid.appendChild(makeDayCell(d, nextY, nextM, d, 'jalali', todayJ, null, true));
+      calGrid.appendChild(makeDayCell(d,calViewYear,calViewMonth,d,'jalali',todayJ,selJ,false));
+    const remain=(7-(firstDow+total)%7)%7;
+    let nextM=calViewMonth+1,nextY=calViewYear;
+    if(nextM>12){nextM=1;nextY++;}
+    for(let d=1;d<=remain;d++)
+      calGrid.appendChild(makeDayCell(d,nextY,nextM,d,'jalali',todayJ,selJ,true));
 
   } else {
     calMonthBtn.textContent = GREG_MONTHS[calViewMonth-1];
     GREG_DAYS_HDR.forEach(n => appendDayName(n));
-    const firstDow = new Date(calViewYear, calViewMonth-1, 1).getDay();
-    const total    = new Date(calViewYear, calViewMonth, 0).getDate();
-    for (let i=0;i<firstDow;i++) {
-      const pd = new Date(calViewYear, calViewMonth-1, -firstDow+i+1);
-      calGrid.appendChild(makeDayCell(pd.getDate(), pd.getFullYear(), pd.getMonth()+1, pd.getDate(), 'gregorian', todayG, null, true));
+    const firstDow = new Date(calViewYear,calViewMonth-1,1).getDay();
+    const total    = new Date(calViewYear,calViewMonth,0).getDate();
+    for(let i=0;i<firstDow;i++){
+      const pd=new Date(calViewYear,calViewMonth-1,-firstDow+i+1);
+      calGrid.appendChild(makeDayCell(pd.getDate(),pd.getFullYear(),pd.getMonth()+1,pd.getDate(),'gregorian',todayG,selLoc,true));
     }
-    for (let d=1;d<=total;d++)
-      calGrid.appendChild(makeDayCell(d, calViewYear, calViewMonth, d, 'gregorian', todayG, selectedTs));
-    const remain = (7-(firstDow+total)%7)%7;
-    let nextM=calViewMonth+1, nextY=calViewYear;
-    if (nextM>12){nextM=1;nextY++;}
-    for (let d=1;d<=remain;d++)
-      calGrid.appendChild(makeDayCell(d, nextY, nextM, d, 'gregorian', todayG, null, true));
+    for(let d=1;d<=total;d++)
+      calGrid.appendChild(makeDayCell(d,calViewYear,calViewMonth,d,'gregorian',todayG,selLoc,false));
+    const remain=(7-(firstDow+total)%7)%7;
+    let nextM=calViewMonth+1,nextY=calViewYear;
+    if(nextM>12){nextM=1;nextY++;}
+    for(let d=1;d<=remain;d++)
+      calGrid.appendChild(makeDayCell(d,nextY,nextM,d,'gregorian',todayG,selLoc,true));
   }
 }
 
@@ -296,23 +317,18 @@ function appendDayName(n) {
   calGrid.appendChild(el);
 }
 
-function makeDayCell(dayNum, cy, cm, cd, mode, todayRef, selTs, otherMonth) {
+// selRef: for jalali mode → [jy,jm,jd] array; for gregorian → {y,m,d} object
+function makeDayCell(dayNum, cy, cm, cd, mode, todayRef, selRef, otherMonth) {
   const el = document.createElement('div');
   el.className = 'cal-day' + (otherMonth ? ' other-month' : '');
 
   if (!otherMonth) {
+    // today ring
     if (mode==='jalali' && cy===todayRef[0] && cm===todayRef[1] && cd===todayRef[2]) el.classList.add('today');
     if (mode==='gregorian' && cy===todayRef.y && cm===todayRef.m && cd===todayRef.d) el.classList.add('today');
-  }
-
-  if (selTs != null) {
-    const loc = tsToLocal(selTs);
-    if (mode==='jalali') {
-      const [sy,sm,sd] = gregorianToJalali(loc.y,loc.m,loc.d);
-      if (cy===sy && cm===sm && cd===sd) el.classList.add('selected');
-    } else {
-      if (cy===loc.y && cm===loc.m && cd===loc.d) el.classList.add('selected');
-    }
+    // selected bg — selRef already in same calendar system
+    if (mode==='jalali' && cy===selRef[0] && cm===selRef[1] && cd===selRef[2]) el.classList.add('selected');
+    if (mode==='gregorian' && cy===selRef.y && cm===selRef.m && cd===selRef.d) el.classList.add('selected');
   }
 
   const numEl = document.createElement('div');
@@ -336,15 +352,15 @@ function makeDayCell(dayNum, cy, cm, cd, mode, todayRef, selTs, otherMonth) {
       stopLive();
       let gy,gm,gd;
       if (mode==='jalali') { [gy,gm,gd]=jalaliToGregorian(cy,cm,cd); }
-      else { [gy,gm,gd]=[cy,cm,cd]; }
-      const loc = tsToLocal(selectedTs);
-      applyTs(localToTs(gy,gm,gd,loc.h,loc.min,loc.sec), true);
+      else                 { [gy,gm,gd]=[cy,cm,cd]; }
+      const cur = tsToLocal(selectedTs);
+      applyTs(localToTs(gy,gm,gd,cur.h,cur.min,cur.sec), true);
     });
   }
   return el;
 }
 
-// ─── Nav arrows ───────────────────────────────
+// ─── Nav arrows (do NOT stop live, do NOT change selectedTs) ─────
 document.getElementById('prev-btn').addEventListener('click', () => {
   calViewMonth--;
   if (calViewMonth<1){calViewMonth=12;calViewYear--;}
@@ -360,55 +376,64 @@ document.getElementById('next-btn').addEventListener('click', () => {
 calToggle.addEventListener('click', () => {
   const loc = tsToLocal(selectedTs);
   if (calMode==='jalali') {
-    calMode = 'gregorian';
-    document.body.className = 'gregorian';
-    calToggle.textContent = 'تقویم شمسی';
-    document.getElementById('date-label').textContent = 'تاریخ میلادی';
+    calMode='gregorian';
+    document.body.className='gregorian';
+    calToggle.textContent='تقویم شمسی';
     calViewYear=loc.y; calViewMonth=loc.m;
   } else {
-    calMode = 'jalali';
-    document.body.className = 'jalali';
-    calToggle.textContent = 'تقویم میلادی';
-    document.getElementById('date-label').textContent = 'تاریخ شمسی';
-    const [jy,jm] = gregorianToJalali(loc.y,loc.m,loc.d);
+    calMode='jalali';
+    document.body.className='jalali';
+    calToggle.textContent='تقویم میلادی';
+    const [jy,jm]=gregorianToJalali(loc.y,loc.m,loc.d);
     calViewYear=jy; calViewMonth=jm;
   }
   applyTs(selectedTs, true);
 });
 
-// ─── Input events ─────────────────────────────
+// ─── Timestamp input ──────────────────────────
 tsInput.addEventListener('input', () => {
   const v = parseInt(tsInput.value);
-  if (!isNaN(v) && v > 0) { stopLive(); applyTs(v); }
+  if (!isNaN(v) && v > 0) {
+    stopLive();
+    applyTs(v); // jump calendar to this date
+  }
 });
 
+// ─── Time inputs ──────────────────────────────
 function timeChanged() {
   stopLive();
   const h=parseInt(inpHour.value)||0, min=parseInt(inpMin.value)||0, sec=parseInt(inpSec.value)||0;
-  const loc = tsToLocal(selectedTs);
-  let gy,gm,gd;
-  if (calMode==='jalali') {
-    [gy,gm,gd]=jalaliToGregorian(parseInt(inpYear.value)||loc.y, parseInt(monthDisplay.dataset.month)||1, parseInt(inpDay.value)||1);
-  } else {
-    [gy,gm,gd]=[parseInt(inpYear.value)||loc.y, parseInt(monthDisplay.dataset.month)||loc.m, parseInt(inpDay.value)||loc.d];
-  }
+  const jy=parseInt(inpJY.value), jm=parseInt(monthDisplayJ.dataset.month)||1, jd=parseInt(inpJD.value)||1;
+  const [gy,gm,gd] = jalaliToGregorian(jy||1403, jm, jd);
   applyTs(localToTs(gy,gm,gd,h,min,sec), true);
 }
-
-function dateChanged() {
-  stopLive();
-  const h=parseInt(inpHour.value)||0, min=parseInt(inpMin.value)||0, sec=parseInt(inpSec.value)||0;
-  const yr=parseInt(inpYear.value), mo=parseInt(monthDisplay.dataset.month)||calViewMonth, dy=parseInt(inpDay.value);
-  if (!yr||!mo||!dy) return;
-  let gy,gm,gd;
-  if (calMode==='jalali') { [gy,gm,gd]=jalaliToGregorian(yr,mo,dy); }
-  else { [gy,gm,gd]=[yr,mo,dy]; }
-  calViewYear=yr; calViewMonth=mo;
-  applyTs(localToTs(gy,gm,gd,h,min,sec), true);
-}
-
 [inpHour,inpMin,inpSec].forEach(el => el.addEventListener('change', timeChanged));
-[inpYear,inpDay].forEach(el => el.addEventListener('change', dateChanged));
+
+// ─── Jalali date inputs ───────────────────────
+function jalaliDateChanged() {
+  stopLive();
+  const loc = tsToLocal(selectedTs);
+  const yr=parseInt(inpJY.value)||loc.y;
+  const mo=parseInt(monthDisplayJ.dataset.month)||1;
+  const dy=parseInt(inpJD.value)||1;
+  const [gy,gm,gd]=jalaliToGregorian(yr,mo,dy);
+  calViewYear=yr; calViewMonth=mo;
+  applyTs(localToTs(gy,gm,gd,loc.h,loc.min,loc.sec), true);
+}
+[inpJY,inpJD].forEach(el => el.addEventListener('change', jalaliDateChanged));
+
+// ─── Gregorian date inputs ────────────────────
+function gregorianDateChanged() {
+  stopLive();
+  const loc = tsToLocal(selectedTs);
+  const yr=parseInt(inpGY.value)||loc.y;
+  const mo=parseInt(monthDisplayG.dataset.month)||1;
+  const dy=parseInt(inpGD.value)||1;
+  if (calMode==='gregorian') { calViewYear=yr; calViewMonth=mo; }
+  else { const [jy,jm]=gregorianToJalali(yr,mo,dy); calViewYear=jy; calViewMonth=jm; }
+  applyTs(localToTs(yr,mo,dy,loc.h,loc.min,loc.sec), true);
+}
+[inpGY,inpGD].forEach(el => el.addEventListener('change', gregorianDateChanged));
 
 // ─── Init ─────────────────────────────────────
 const now = Math.floor(Date.now()/1000);

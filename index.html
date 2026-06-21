@@ -11,15 +11,16 @@
 <!-- Calendar Area (8/12) -->
 <div id="calendar-area">
   <div id="cal-wrapper" class="glass">
+
     <div id="cal-header">
-      <button class="cal-nav" id="prev-btn">&#8249;</button>
-
-      <div id="cal-title-wrap">
-        <button id="cal-month-btn"></button>
-        <input type="text" id="cal-year-input" maxlength="4" />
+      <div id="cal-nav-group">
+        <button class="cal-nav" id="prev-btn">&#8249;</button>
+        <div id="cal-title-wrap">
+          <button id="cal-month-btn"></button>
+          <input type="text" id="cal-year-input" maxlength="4" />
+        </div>
+        <button class="cal-nav" id="next-btn">&#8250;</button>
       </div>
-
-      <button class="cal-nav" id="next-btn">&#8250;</button>
       <button id="cal-toggle">تقویم میلادی</button>
     </div>
 
@@ -46,41 +47,57 @@
   <div class="card glass" id="time-card">
     <span class="section-label">زمان (UTC+3:30)</span>
     <div class="time-row">
-      <div class="time-unit">
-        <label>ساعت</label>
-        <input type="text" id="inp-hour" maxlength="2" placeholder="00" />
-      </div>
+      <div class="time-unit"><label>ساعت</label><input type="text" id="inp-hour" maxlength="2" placeholder="00" /></div>
       <span class="time-sep">:</span>
-      <div class="time-unit">
-        <label>دقیقه</label>
-        <input type="text" id="inp-min" maxlength="2" placeholder="00" />
-      </div>
+      <div class="time-unit"><label>دقیقه</label><input type="text" id="inp-min" maxlength="2" placeholder="00" /></div>
       <span class="time-sep">:</span>
-      <div class="time-unit">
-        <label>ثانیه</label>
-        <input type="text" id="inp-sec" maxlength="2" placeholder="00" />
-      </div>
+      <div class="time-unit"><label>ثانیه</label><input type="text" id="inp-sec" maxlength="2" placeholder="00" /></div>
     </div>
   </div>
 
-  <!-- Date -->
+  <!-- Date — both calendars always visible -->
   <div class="card glass" id="date-card">
-    <span class="section-label" id="date-label">تاریخ شمسی</span>
-    <div class="date-row">
-      <div class="date-unit">
-        <label>سال</label>
-        <input type="text" id="inp-year" maxlength="4" placeholder="1403" />
-      </div>
-      <div class="date-unit">
-        <label>ماه</label>
-        <div id="month-display" data-month="1">—</div>
-      </div>
-      <div class="date-unit">
-        <label>روز</label>
-        <input type="text" id="inp-day" maxlength="2" placeholder="01" />
+
+    <!-- Jalali -->
+    <div class="date-block">
+      <span class="date-block-label">شمسی</span>
+      <div class="date-row">
+        <div class="date-unit">
+          <label>سال</label>
+          <input type="text" id="inp-jy" maxlength="4" placeholder="1403" />
+        </div>
+        <div class="date-unit">
+          <label>ماه</label>
+          <div id="month-display-j" class="month-display" data-month="1">—</div>
+        </div>
+        <div class="date-unit">
+          <label>روز</label>
+          <input type="text" id="inp-jd" maxlength="2" placeholder="01" />
+        </div>
       </div>
     </div>
-    <div id="alt-date-line"></div>
+
+    <div class="date-divider"></div>
+
+    <!-- Gregorian -->
+    <div class="date-block">
+      <span class="date-block-label">میلادی</span>
+      <div class="date-row" dir="ltr">
+        <div class="date-unit">
+          <label>Year</label>
+          <input type="text" id="inp-gy" maxlength="4" placeholder="2024" />
+        </div>
+        <div class="date-unit">
+          <label>Mon</label>
+          <div id="month-display-g" class="month-display" data-month="1">—</div>
+        </div>
+        <div class="date-unit">
+          <label>Day</label>
+          <input type="text" id="inp-gd" maxlength="2" placeholder="01" />
+        </div>
+      </div>
+    </div>
+
   </div>
 
 </div>
