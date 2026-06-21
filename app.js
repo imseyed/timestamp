@@ -69,6 +69,10 @@ function gregorianToJalali(gy,gm,gd) {
   return [jy, jm2, jd2];
 }
 
+// ─── Persian numeral helper ───────────────────
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+function toFa(n) { return String(n).replace(/[0-9]/g, d => FA_DIGITS[d]); }
+
 // ─── Constants ────────────────────────────────
 const JALALI_MONTHS   = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const GREG_MONTHS     = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -362,25 +366,26 @@ function makeDayCell(dayNum, cy, cm, cd, mode, todayRef, selRef, otherMonth) {
     if (isSel) {
       el.classList.add('selected');
       // inline !important wins over any stylesheet rule
-      el.style.setProperty('background', 'rgba(139,92,246,0.75)', 'important');
-      el.style.setProperty('border',     '2px solid #c084fc',     'important');
-      el.style.setProperty('box-shadow', '0 0 0 3px rgba(192,132,252,0.35), 0 0 18px rgba(139,92,246,0.55)', 'important');
+      el.style.setProperty('background', 'rgba(13,148,136,0.65)',  'important');
+      el.style.setProperty('border',     '2px solid #2dd4bf',      'important');
+      el.style.setProperty('box-shadow', '0 0 0 3px rgba(45,212,191,0.25), 0 0 16px rgba(13,148,136,0.5)', 'important');
     }
   }
 
   const numEl = document.createElement('div');
   numEl.className = 'day-num';
-  numEl.textContent = dayNum;
+  numEl.textContent = mode==='jalali' ? toFa(dayNum) : dayNum;
   el.appendChild(numEl);
 
   const altEl = document.createElement('div');
   altEl.className = 'day-alt';
   if (mode==='jalali') {
     const [gy,gm,gd] = jalaliToGregorian(cy,cm,cd);
-    altEl.textContent = gd+'/'+gm;
+    altEl.textContent = gd+'/'+gm;           // Gregorian stays Western
+    altEl.style.direction = 'ltr';
   } else {
     const [jy,jm,jd] = gregorianToJalali(cy,cm,cd);
-    altEl.textContent = jd+'/'+jm;
+    altEl.textContent = toFa(jd)+'/'+toFa(jm); // Jalali alt → Persian digits
   }
   el.appendChild(altEl);
 
