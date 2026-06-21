@@ -172,12 +172,15 @@ body {
   font-size: 14px;
   font-weight: 600;
   text-align: center;
-  padding: 7px 4px;
+  padding: 6px 4px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   user-select: none;
   transition: all .2s;
   white-space: nowrap;
-  line-height: 1.2;
 }
 .month-display:hover { background: rgba(13,148,136,0.28); border-color: rgba(94,234,212,0.4); }
 
