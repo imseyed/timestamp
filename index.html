@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unix Timestamp Converter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .glass {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+  }
+
+  /* ─── Layout ─── */
+  #calendar-area {
+    flex: 8;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow: auto;
+  }
+
+  #right-panel {
+    flex: 4;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-left: 1px solid rgba(255,255,255,0.1);
+    min-width: 300px;
+  }
+
+  /* ─── Glass cards ─── */
+  .card {
+    padding: 20px;
+    color: #fff;
+  }
+
+  /* ─── Timestamp block ─── */
+  #ts-card { text-align: center; }
+  #ts-card label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    display: block;
+    margin-bottom: 8px;
+  }
+  #ts-input {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    color: #a5f3fc;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    padding: 10px 8px;
+    outline: none;
+    letter-spacing: 1px;
+    transition: border-color .2s;
+  }
+  #ts-input:focus { border-color: #7dd3fc; }
+
+  /* ─── Live badge ─── */
+  #live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #86efac;
+    background: rgba(134,239,172,0.12);
+    border: 1px solid rgba(134,239,172,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    margin-top: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: all .2s;
+  }
+  #live-badge.paused { color: #fca5a5; background: rgba(252,165,165,0.12); border-color: rgba(252,165,165,0.3); }
+  #live-badge .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #86efac;
+    animation: pulse 1.2s infinite;
+  }
+  #live-badge.paused .dot { background: #fca5a5; animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ─── Time block ─── */
+  #time-card { text-align: center; }
+  .time-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .time-unit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .time-unit label { font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 1px; }
+  .time-unit input {
+    width: 64px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    color: #e0f2fe;
+    font-size: 28px;
+    font-weight: 600;
+    text-align: center;
+    padding: 6px 2px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .time-unit input:focus { border-color: #7dd3fc; }
+  .time-sep { font-size: 28px; color: rgba(255,255,255,0.4); padding-bottom: 18px; }
+
+  /* ─── Date inputs ─── */
+  #date-card { text-align: center; }
+  #date-card label.section-label {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(255,255,255,0.45); display: block; margin-bottom: 12px;
+  }
+  .date-row { display: flex; gap: 8px; justify-content: center; }
+  .date-unit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .date-unit label { font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 1px; }
+  .date-unit input {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    color: #fde68a;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    padding: 6px 4px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .date-unit input:focus { border-color: #fcd34d; }
+  #inp-year { width: 80px; }
+  #inp-month, #inp-day { width: 56px; }
+
+  /* ─── Calendar ─── */
+  #cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+  }
+  #cal-header h2 { font-size: 18px; font-weight: 600; }
+  .cal-nav {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 18px;
+    width: 36px; height: 36px;
+    cursor: pointer;
+    transition: background .2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-nav:hover { background: rgba(255,255,255,0.2); }
+
+  #cal-toggle {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    color: #c4b5fd;
+    font-size: 12px;
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  #cal-toggle:hover { background: rgba(196,181,253,0.2); }
+
+  #calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+
+  .cal-day-name {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.45);
+    padding: 6px 0;
+    font-weight: 500;
+  }
+
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: all .15s;
+    position: relative;
+    padding: 4px 2px;
+    min-height: 52px;
+  }
+  .cal-day:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.25); }
+  .cal-day.today { background: rgba(125,211,252,0.15); border-color: rgba(125,211,252,0.5); }
+  .cal-day.selected { background: rgba(167,139,250,0.35); border-color: rgba(167,139,250,0.7); }
+  .cal-day.other-month { opacity: 0.35; }
+  .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+
+  .day-num {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f1f5f9;
+    line-height: 1;
+  }
+  .day-alt {
+    font-size: 9px;
+    color: rgba(255,255,255,0.38);
+    margin-top: 3px;
+    line-height: 1;
+  }
+
+  /* RTL / LTR per calendar mode */
+  body.jalali #calendar-area { direction: rtl; }
+  body.gregorian #calendar-area { direction: ltr; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+  .section-label {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(255,255,255,0.45); display: block; margin-bottom: 10px;
+    text-align: center;
+  }
+
+  #cal-wrapper { padding: 20px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+</style>
+</head>
+<body class="jalali">
+
+<!-- Calendar Area (8/12) -->
+<div id="calendar-area">
+  <div id="cal-wrapper" class="glass">
+    <div id="cal-header">
+      <button class="cal-nav" id="prev-btn">&#8249;</button>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+        <h2 id="cal-title"></h2>
+        <button id="cal-toggle">تقویم میلادی</button>
+      </div>
+      <button class="cal-nav" id="next-btn">&#8250;</button>
+    </div>
+    <div id="calendar-grid"></div>
+  </div>
+</div>
+
+<!-- Right Panel (4/12) -->
+<div id="right-panel">
+
+  <!-- Timestamp -->
+  <div class="card glass" id="ts-card">
+    <label>Unix Timestamp</label>
+    <input type="text" id="ts-input" inputmode="numeric" placeholder="1234567890" />
+    <div style="display:flex;justify-content:center">
+      <div id="live-badge" onclick="toggleLive()">
+        <span class="dot"></span>
+        <span id="live-text">زنده</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Time -->
+  <div class="card glass" id="time-card">
+    <span class="section-label">زمان (UTC+3:30)</span>
+    <div class="time-row">
+      <div class="time-unit">
+        <label>ساعت</label>
+        <input type="text" id="inp-hour" maxlength="2" placeholder="00" />
+      </div>
+      <span class="time-sep">:</span>
+      <div class="time-unit">
+        <label>دقیقه</label>
+        <input type="text" id="inp-min" maxlength="2" placeholder="00" />
+      </div>
+      <span class="time-sep">:</span>
+      <div class="time-unit">
+        <label>ثانیه</label>
+        <input type="text" id="inp-sec" maxlength="2" placeholder="00" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Date -->
+  <div class="card glass" id="date-card">
+    <span class="section-label" id="date-label">تاریخ شمسی</span>
+    <div class="date-row">
+      <div class="date-unit">
+        <label>سال</label>
+        <input type="text" id="inp-year" maxlength="4" placeholder="1403" />
+      </div>
+      <div class="date-unit">
+        <label>ماه</label>
+        <input type="text" id="inp-month" maxlength="2" placeholder="01" />
+      </div>
+      <div class="date-unit">
+        <label>روز</label>
+        <input type="text" id="inp-day" maxlength="2" placeholder="01" />
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  Jalali ↔ Gregorian conversion
+// ═══════════════════════════════════════════════
+const TEHRAN_OFFSET = 3.5 * 3600; // seconds
+
+function jalaliToGregorian(jy, jm, jd) {
+  jy = parseInt(jy); jm = parseInt(jm); jd = parseInt(jd);
+  let gy = (jy <= 979) ? 621 : 1600;
+  jy -= (jy <= 979) ? 0 : 979;
+  let days = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor((jy % 33 + 3) / 4);
+  for (let i = 1; i < jm; i++) days += (i <= 6) ? 31 : 30;
+  days += jd - 1;
+  days -= 78;
+  gy += 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) { gy++; days--; gy += 100 * Math.floor(days / 36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  let gd = days + 1;
+  const sal_a = [0,31,(gy%4===0&&gy%100!==0||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+  let gm = 0;
+  for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
+  return [gy, gm, gd];
+}
+
+function gregorianToJalali(gy, gm, gd) {
+  gy = parseInt(gy); gm = parseInt(gm); gd = parseInt(gd);
+  const g_d_no = [0,31,(gy%4===0&&gy%100!==0||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+  let j_day_no, i;
+  if (gy > 1600) { let jy = 979; gy -= 1600;
+    let g_day_no = 365*gy + Math.floor((gy+3)/4) - Math.floor((gy+99)/100) + Math.floor((gy+399)/400);
+    for (i = 0; i < gm-1; i++) g_day_no += g_d_no[i+1];
+    g_day_no += gd - 1;
+    j_day_no = g_day_no - 79;
+    let j_np = Math.floor(j_day_no / 12053); j_day_no %= 12053;
+    jy += 33*j_np + 4*Math.floor(j_day_no/1461);
+    j_day_no %= 1461;
+    if (j_day_no >= 366) { jy += Math.floor((j_day_no-1)/365); j_day_no = (j_day_no-1)%365; }
+    for (i = 0; i < 11 && j_day_no >= (i<6?31:30); i++) j_day_no -= (i<6?31:30);
+    return [jy, i+1, j_day_no+1];
+  } else {
+    // simple fallback
+    return [gy-621, gm, gd];
+  }
+}
+
+// ─── state ────────────────────────────────────
+let isLive = true;
+let currentTs = Math.floor(Date.now()/1000);
+let calMode = 'jalali'; // 'jalali' | 'gregorian'
+let calViewYear, calViewMonth; // displayed month in calendar
+let selectedTs = currentTs;
+let liveInterval;
+
+// ─── helpers ──────────────────────────────────
+function pad2(n){ return String(n).padStart(2,'0'); }
+
+function tsToLocal(ts) {
+  // Returns {y,m,d,h,min,sec} in Tehran time (UTC+3:30)
+  const d = new Date((ts + TEHRAN_OFFSET) * 1000);
+  return {
+    y: d.getUTCFullYear(), m: d.getUTCMonth()+1, d: d.getUTCDate(),
+    h: d.getUTCHours(), min: d.getUTCMinutes(), sec: d.getUTCSeconds()
+  };
+}
+
+function localToTs(y,m,d,h,min,sec) {
+  // Gregorian local Tehran → UTC timestamp
+  const utcMs = Date.UTC(y,m-1,d,h,min,sec) - TEHRAN_OFFSET*1000;
+  return Math.floor(utcMs/1000);
+}
+
+// ─── DOM refs ─────────────────────────────────
+const tsInput = document.getElementById('ts-input');
+const inpHour = document.getElementById('inp-hour');
+const inpMin  = document.getElementById('inp-min');
+const inpSec  = document.getElementById('inp-sec');
+const inpYear = document.getElementById('inp-year');
+const inpMonth= document.getElementById('inp-month');
+const inpDay  = document.getElementById('inp-day');
+const liveBadge = document.getElementById('live-badge');
+const liveText  = document.getElementById('live-text');
+const calTitle  = document.getElementById('cal-title');
+const calGrid   = document.getElementById('calendar-grid');
+const calToggle = document.getElementById('cal-toggle');
+const dateLabel = document.getElementById('date-label');
+
+// ─── update UI from timestamp ──────────────────
+function applyTs(ts, skipCalJump) {
+  selectedTs = ts;
+  const loc = tsToLocal(ts);
+
+  // time
+  inpHour.value = pad2(loc.h);
+  inpMin.value  = pad2(loc.min);
+  inpSec.value  = pad2(loc.sec);
+
+  if (calMode === 'jalali') {
+    const [jy,jm,jd] = gregorianToJalali(loc.y, loc.m, loc.d);
+    inpYear.value  = jy;
+    inpMonth.value = pad2(jm);
+    inpDay.value   = pad2(jd);
+    if (!skipCalJump) { calViewYear=jy; calViewMonth=jm; }
+  } else {
+    inpYear.value  = loc.y;
+    inpMonth.value = pad2(loc.m);
+    inpDay.value   = pad2(loc.d);
+    if (!skipCalJump) { calViewYear=loc.y; calViewMonth=loc.m; }
+  }
+
+  tsInput.value = ts;
+  renderCalendar();
+}
+
+// ─── live tick ────────────────────────────────
+function tick() {
+  if (!isLive) return;
+  currentTs = Math.floor(Date.now()/1000);
+  applyTs(currentTs);
+}
+
+function toggleLive() {
+  isLive = !isLive;
+  if (isLive) {
+    liveBadge.classList.remove('paused');
+    liveText.textContent = 'زنده';
+    tick();
+  } else {
+    liveBadge.classList.add('paused');
+    liveText.textContent = 'متوقف';
+  }
+}
+
+// ─── calendar render ──────────────────────────
+const JALALI_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const JALALI_DAYS   = ['ش','ی','د','س','چ','پ','ج']; // شنبه اول در شمسی
+const GREG_MONTHS   = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const GREG_DAYS_SHORT = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+function jalaliDaysInMonth(y,m) {
+  if (m <= 6) return 31;
+  if (m <= 11) return 30;
+  // esfand
+  const [gy] = jalaliToGregorian(y,12,29);
+  const isLeap = (gy%4===0&&gy%100!==0||gy%400===0);
+  return isLeap ? 30 : 29;
+}
+
+function jalaliDayOfWeek(y,m,d) {
+  // returns 0=Saturday … 6=Friday (Iran week starts Saturday)
+  const [gy,gm,gd] = jalaliToGregorian(y,m,d);
+  const dow = new Date(gy,gm-1,gd).getDay(); // 0=Sun
+  // remap: Sat=0,Sun=1,Mon=2,...,Fri=6
+  return (dow + 1) % 7;
+}
+
+function gregDayOfWeek(y,m,d) {
+  return new Date(y,m-1,d).getDay(); // 0=Sun
+}
+
+function renderCalendar() {
+  calGrid.innerHTML = '';
+  const loc = tsToLocal(selectedTs);
+  const todayG = {y:loc.y, m:loc.m, d:loc.d};
+  const todayJ = gregorianToJalali(loc.y, loc.m, loc.d);
+
+  if (calMode === 'jalali') {
+    // header
+    calTitle.textContent = JALALI_MONTHS[calViewMonth-1] + ' ' + calViewYear;
+    JALALI_DAYS.forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'cal-day-name'; el.textContent = n;
+      calGrid.appendChild(el);
+    });
+
+    const firstDow = jalaliDayOfWeek(calViewYear, calViewMonth, 1);
+    const daysInMonth = jalaliDaysInMonth(calViewYear, calViewMonth);
+
+    // prev month fill
+    for (let i=0; i<firstDow; i++) {
+      // days from prev month
+      let prevM = calViewMonth-1, prevY = calViewYear;
+      if (prevM===0){prevM=12;prevY--;}
+      const prevDays = jalaliDaysInMonth(prevY, prevM);
+      const dayNum = prevDays - firstDow + i + 1;
+      const el = makeDayCell(dayNum, prevY, prevM, dayNum, 'jalali', todayJ, null, true);
+      calGrid.appendChild(el);
+    }
+
+    // current month
+    for (let d=1; d<=daysInMonth; d++) {
+      const el = makeDayCell(d, calViewYear, calViewMonth, d, 'jalali', todayJ, selectedTs);
+      calGrid.appendChild(el);
+    }
+
+    // next month fill
+    const total = firstDow + daysInMonth;
+    const remain = (7 - total%7) % 7;
+    for (let d=1; d<=remain; d++) {
+      let nextM = calViewMonth+1, nextY = calViewYear;
+      if (nextM===13){nextM=1;nextY++;}
+      const el = makeDayCell(d, nextY, nextM, d, 'jalali', todayJ, null, true);
+      calGrid.appendChild(el);
+    }
+
+  } else {
+    // Gregorian
+    calTitle.textContent = GREG_MONTHS[calViewMonth-1] + ' ' + calViewYear;
+    GREG_DAYS_SHORT.forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'cal-day-name'; el.textContent = n;
+      calGrid.appendChild(el);
+    });
+
+    const firstDow = gregDayOfWeek(calViewYear, calViewMonth, 1);
+    const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
+
+    for (let i=0; i<firstDow; i++) {
+      const prevDate = new Date(calViewYear, calViewMonth-1, -firstDow+i+1);
+      const el = makeDayCell(prevDate.getDate(), prevDate.getFullYear(), prevDate.getMonth()+1, prevDate.getDate(), 'gregorian', todayG, null, true);
+      calGrid.appendChild(el);
+    }
+
+    for (let d=1; d<=daysInMonth; d++) {
+      const el = makeDayCell(d, calViewYear, calViewMonth, d, 'gregorian', todayG, selectedTs);
+      calGrid.appendChild(el);
+    }
+
+    const total = firstDow + daysInMonth;
+    const remain = (7 - total%7) % 7;
+    for (let d=1; d<=remain; d++) {
+      let nextM = calViewMonth+1, nextY = calViewYear;
+      if (nextM===13){nextM=1;nextY++;}
+      const el = makeDayCell(d, nextY, nextM, d, 'gregorian', todayG, null, true);
+      calGrid.appendChild(el);
+    }
+  }
+}
+
+function makeDayCell(dayNum, cy, cm, cd, mode, todayRef, selTs, otherMonth) {
+  const el = document.createElement('div');
+  el.className = 'cal-day' + (otherMonth ? ' other-month' : '');
+
+  // is today?
+  if (!otherMonth) {
+    if (mode==='jalali' && cy===todayRef[0] && cm===todayRef[1] && cd===todayRef[2]) el.classList.add('today');
+    if (mode==='gregorian' && cy===todayRef.y && cm===todayRef.m && cd===todayRef.d) el.classList.add('today');
+  }
+
+  // is selected?
+  if (selTs !== null && selTs !== undefined) {
+    const loc = tsToLocal(selTs);
+    if (mode==='jalali') {
+      const [sy,sm,sd] = gregorianToJalali(loc.y,loc.m,loc.d);
+      if (cy===sy && cm===sm && cd===sd) el.classList.add('selected');
+    } else {
+      if (cy===loc.y && cm===loc.m && cd===loc.d) el.classList.add('selected');
+    }
+  }
+
+  const numEl = document.createElement('div');
+  numEl.className = 'day-num';
+  numEl.textContent = dayNum;
+  el.appendChild(numEl);
+
+  // alt date
+  const altEl = document.createElement('div');
+  altEl.className = 'day-alt';
+  if (mode==='jalali') {
+    const [gy,gm,gd] = jalaliToGregorian(cy,cm,cd);
+    altEl.textContent = gd+'/'+gm;
+  } else {
+    const [jy,jm,jd] = gregorianToJalali(cy,cm,cd);
+    altEl.textContent = jd+'/'+jm;
+  }
+  el.appendChild(altEl);
+
+  if (!otherMonth) {
+    el.addEventListener('click', () => {
+      isLive = false;
+      liveBadge.classList.add('paused');
+      liveText.textContent = 'متوقف';
+
+      let gy,gm,gd;
+      if (mode==='jalali') { [gy,gm,gd]=jalaliToGregorian(cy,cm,cd); }
+      else { [gy,gm,gd]=[cy,cm,cd]; }
+
+      const loc = tsToLocal(selectedTs);
+      const ts = localToTs(gy,gm,gd,loc.h,loc.min,loc.sec);
+      applyTs(ts, true); // don't jump calendar view
+    });
+  }
+  return el;
+}
+
+// ─── nav ──────────────────────────────────────
+document.getElementById('prev-btn').addEventListener('click', () => {
+  if (calMode==='jalali') {
+    calViewMonth--;
+    if (calViewMonth<1){calViewMonth=12;calViewYear--;}
+  } else {
+    calViewMonth--;
+    if (calViewMonth<1){calViewMonth=12;calViewYear--;}
+  }
+  renderCalendar();
+});
+document.getElementById('next-btn').addEventListener('click', () => {
+  calViewMonth++;
+  if (calMode==='jalali' && calViewMonth>12){calViewMonth=1;calViewYear++;}
+  if (calMode==='gregorian' && calViewMonth>12){calViewMonth=1;calViewYear++;}
+  renderCalendar();
+});
+
+// ─── toggle calendar mode ─────────────────────
+calToggle.addEventListener('click', () => {
+  const loc = tsToLocal(selectedTs);
+  if (calMode==='jalali') {
+    calMode='gregorian';
+    document.body.className='gregorian';
+    calToggle.textContent='تقویم شمسی';
+    dateLabel.textContent='تاریخ میلادی';
+    calViewYear=loc.y; calViewMonth=loc.m;
+  } else {
+    calMode='jalali';
+    document.body.className='jalali';
+    calToggle.textContent='تقویم میلادی';
+    dateLabel.textContent='تاریخ شمسی';
+    const [jy,jm,jd]=gregorianToJalali(loc.y,loc.m,loc.d);
+    calViewYear=jy; calViewMonth=jm;
+  }
+  applyTs(selectedTs, true);
+});
+
+// ─── input events ─────────────────────────────
+function stopLive(){
+  isLive=false;
+  liveBadge.classList.add('paused');
+  liveText.textContent='متوقف';
+}
+
+tsInput.addEventListener('input', () => {
+  const v = parseInt(tsInput.value);
+  if (!isNaN(v) && v > 0) {
+    stopLive();
+    applyTs(v);
+  }
+});
+
+function timeChanged() {
+  stopLive();
+  const h   = parseInt(inpHour.value)||0;
+  const min = parseInt(inpMin.value)||0;
+  const sec = parseInt(inpSec.value)||0;
+  const loc = tsToLocal(selectedTs);
+  let gy,gm,gd;
+  if (calMode==='jalali') {
+    [gy,gm,gd]=jalaliToGregorian(parseInt(inpYear.value)||loc.y, parseInt(inpMonth.value)||1, parseInt(inpDay.value)||1);
+  } else {
+    [gy,gm,gd]=[parseInt(inpYear.value)||loc.y, parseInt(inpMonth.value)||loc.m, parseInt(inpDay.value)||loc.d];
+  }
+  const ts = localToTs(gy,gm,gd,h,min,sec);
+  applyTs(ts, true);
+}
+
+function dateChanged() {
+  stopLive();
+  const h   = parseInt(inpHour.value)||0;
+  const min = parseInt(inpMin.value)||0;
+  const sec = parseInt(inpSec.value)||0;
+  const yr  = parseInt(inpYear.value);
+  const mo  = parseInt(inpMonth.value);
+  const dy  = parseInt(inpDay.value);
+  if (!yr||!mo||!dy) return;
+  let gy,gm,gd;
+  if (calMode==='jalali') { [gy,gm,gd]=jalaliToGregorian(yr,mo,dy); }
+  else { [gy,gm,gd]=[yr,mo,dy]; }
+  const ts = localToTs(gy,gm,gd,h,min,sec);
+  calViewYear = parseInt(inpYear.value);
+  calViewMonth = mo;
+  applyTs(ts, true);
+}
+
+[inpHour,inpMin,inpSec].forEach(el => el.addEventListener('change', timeChanged));
+[inpYear,inpMonth,inpDay].forEach(el => el.addEventListener('change', dateChanged));
+
+// ─── init ─────────────────────────────────────
+const now = Math.floor(Date.now()/1000);
+const initLoc = tsToLocal(now);
+const [ijy,ijm] = gregorianToJalali(initLoc.y, initLoc.m, initLoc.d);
+calViewYear = ijy; calViewMonth = ijm;
+applyTs(now);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
